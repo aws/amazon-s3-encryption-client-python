@@ -25,7 +25,7 @@
 [submodule "test-server/specification"]
 	path = test-server/specification
 	url = https://github.com/awslabs/aws-encryption-sdk-specification.git
-	branch = master
+	branch = kessplas/s3ec-test-server-duvet-compat
 [submodule "test-server/net-v4-server/s3ec-net-v4-improved"]
     path = test-server/net-v4-server/s3ec-net-v4-improved
 	url = https://github.com/aws/amazon-s3-encryption-client-dotnet.git
