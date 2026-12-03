@@ -2,14 +2,14 @@ PATH
   remote: local-ruby-sdk/gems/aws-sdk-kms
   specs:
     aws-sdk-kms (1.118.0)
-      aws-sdk-core (~> 3, >= 3.239.1)
+      aws-sdk-core (~> 3, >= 3.263.0)
       aws-sigv4 (~> 1.5)
 
 PATH
   remote: local-ruby-sdk/gems/aws-sdk-s3
   specs:
     aws-sdk-s3 (1.206.0)
-      aws-sdk-core (~> 3, >= 3.234.0)
+      aws-sdk-core (~> 3, >= 3.263.0)
       aws-sdk-kms (~> 1)
       aws-sigv4 (~> 1.5)
 
@@ -17,16 +17,17 @@ GEM
   remote: https://rubygems.org/
   specs:
     ast (2.4.3)
-    aws-eventstream (1.4.0)
+    aws-eventstream (1.4.1)
     aws-partitions (1.1180.0)
-    aws-sdk-core (3.239.2)
-      aws-eventstream (~> 1, >= 1.3.0)
+    aws-sdk-core (3.273.0)
+      aws-eventstream (~> 1, >= 1.4.1)
       aws-partitions (~> 1, >= 1.992.0)
       aws-sigv4 (~> 1.9)
       base64
       bigdecimal
       jmespath (~> 1, >= 1.6.1)
       logger
+      rexml (~> 3.4, >= 3.4.2)
     aws-sigv4 (1.12.1)
       aws-eventstream (~> 1, >= 1.0.2)
     base64 (0.3.0)
@@ -43,9 +44,11 @@ GEM
       ruby2_keywords (~> 0.0.1)
     nio4r (2.7.4)
     nio4r (2.7.4-java)
-    nokogiri (1.18.10-arm64-darwin)
+    nokogiri (1.19.5-arm64-darwin)
       racc (~> 1.4)
-    nokogiri (1.18.10-java)
+    nokogiri (1.19.5-java)
+      racc (~> 1.4)
+    nokogiri (1.19.5-x86_64-linux-gnu)
       racc (~> 1.4)
     parallel (1.27.0)
     parser (3.3.9.0)
@@ -64,6 +67,7 @@ GEM
       rack (~> 2.2, >= 2.2.4)
     rainbow (3.1.1)
     regexp_parser (2.11.3)
+    rexml (3.4.4)
     rubocop (1.80.2)
       json (~> 2.3)
       language_server-protocol (~> 3.17.0.2)
@@ -93,13 +97,14 @@ GEM
 PLATFORMS
   arm64-darwin-24
   universal-java-21
+  x86_64-linux
 
 DEPENDENCIES
   aws-sdk-kms!
   aws-sdk-s3!
   concurrent-ruby (~> 1.0)
   json (~> 2.0)
-  nokogiri (~> 1.13)
+  nokogiri (~> 1.19)
   puma (~> 6.0)
   rubocop (~> 1.0)
   sinatra (~> 3.0)
