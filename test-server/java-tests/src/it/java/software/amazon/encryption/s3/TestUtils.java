@@ -137,6 +137,16 @@ public class TestUtils {
     public static final Set<String> INSTRUCTION_FILE_GET_UNSUPPORTED =
       Set.of(PYTHON_V4);
 
+    // .NET and Ruby do not support decrypting the legacy AESWrap key wrap
+    // used by V1 AuthenticatedEncryption objects with an AES key.
+    public static final Set<String> AES_WRAP_DECRYPT_UNSUPPORTED =
+      Set.of(NET_V3_TRANSITION, NET_V4, RUBY_V2_TRANSITION, RUBY_V3);
+
+    // C++ does not support decrypting V1 format objects ("x-amz-key"),
+    // such as V1 EncryptionOnly objects with an AES key (AES/ECB key wrap).
+    public static final Set<String> V1_FORMAT_DECRYPT_UNSUPPORTED =
+      Set.of(CPP_V2_TRANSITION, CPP_V3);
+
     // Languages that support custom instruction file suffix on GetObject
     // Only Java, Ruby, and PHP servers have been updated with this feature
     // This is a current gap.

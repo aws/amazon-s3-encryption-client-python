@@ -29,6 +29,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.opentest4j.TestAbortedException;
 import software.amazon.encryption.s3.TestUtils.LanguageServerTarget;
 import software.amazon.encryption.s3.client.S3ECTestServerClient;
 import software.amazon.encryption.s3.model.CommitmentPolicy;
@@ -109,6 +110,9 @@ public class AesV1LegacyDecryptTests {
     @MethodSource("aesRuntimeAndPolicyMatrix")
     void canDecryptV1AesWrapObjectWithLegacyEnabled(LanguageServerTarget language, String configName,
                                                     CommitmentPolicy policy, EncryptionAlgorithm algo) {
+        if (AES_WRAP_DECRYPT_UNSUPPORTED.contains(language.getLanguageName())) {
+            throw new TestAbortedException(String.format("%s does not support decrypting AESWrap", language.getLanguageName()));
+        }
         assertDecrypts(language, policy, algo, aesWrapObjectKey);
     }
 
@@ -116,6 +120,9 @@ public class AesV1LegacyDecryptTests {
     @MethodSource("aesRuntimeAndPolicyMatrix")
     void cannotDecryptV1AesWrapObjectWithLegacyDisabled(LanguageServerTarget language, String configName,
                                                         CommitmentPolicy policy, EncryptionAlgorithm algo) {
+        if (AES_WRAP_DECRYPT_UNSUPPORTED.contains(language.getLanguageName())) {
+            throw new TestAbortedException(String.format("%s does not support decrypting AESWrap", language.getLanguageName()));
+        }
         assertRejected(language, policy, algo, aesWrapObjectKey, "AESWrap");
     }
 
@@ -123,6 +130,9 @@ public class AesV1LegacyDecryptTests {
     @MethodSource("aesRuntimeAndPolicyMatrix")
     void canDecryptV1AesEcbObjectWithLegacyEnabled(LanguageServerTarget language, String configName,
                                                    CommitmentPolicy policy, EncryptionAlgorithm algo) {
+        if (V1_FORMAT_DECRYPT_UNSUPPORTED.contains(language.getLanguageName())) {
+            throw new TestAbortedException(String.format("%s does not support decrypting V1 format objects", language.getLanguageName()));
+        }
         assertDecrypts(language, policy, algo, aesEcbObjectKey);
     }
 
@@ -130,6 +140,9 @@ public class AesV1LegacyDecryptTests {
     @MethodSource("aesRuntimeAndPolicyMatrix")
     void cannotDecryptV1AesEcbObjectWithLegacyDisabled(LanguageServerTarget language, String configName,
                                                        CommitmentPolicy policy, EncryptionAlgorithm algo) {
+        if (V1_FORMAT_DECRYPT_UNSUPPORTED.contains(language.getLanguageName())) {
+            throw new TestAbortedException(String.format("%s does not support decrypting V1 format objects", language.getLanguageName()));
+        }
         assertRejected(language, policy, algo, aesEcbObjectKey, "AES");
     }
 
