@@ -142,7 +142,7 @@ public class TestUtils {
     public static final Set<String> AES_WRAP_DECRYPT_UNSUPPORTED =
       Set.of(NET_V3_TRANSITION, NET_V4, RUBY_V2_TRANSITION, RUBY_V3);
 
-    // C++ does not support decrypting V1 format objects ("x-amz-key"),
+    // C++ does not support decrypting V1 format objects,
     // such as V1 EncryptionOnly objects with an AES key (AES/ECB key wrap).
     public static final Set<String> V1_FORMAT_DECRYPT_UNSUPPORTED =
       Set.of(CPP_V2_TRANSITION, CPP_V3);

@@ -70,7 +70,7 @@ public class AesV1LegacyDecryptTests {
         aesWrapObjectKey = appendTestSuffix("aes-wrap-v1-legacy-decrypt");
         v1Client(CryptoMode.AuthenticatedEncryption).putObject(BUCKET, aesWrapObjectKey, INPUT);
 
-        // EncryptionOnly: the V1 client wraps the data key with AES/ECB and records no wrapping algorithm
+        // EncryptionOnly: the V1 client wraps the data key with AES/ECB
         aesEcbObjectKey = appendTestSuffix("aes-ecb-v1-legacy-decrypt");
         v1Client(CryptoMode.EncryptionOnly).putObject(BUCKET, aesEcbObjectKey, INPUT);
     }
