@@ -8,7 +8,7 @@ gem 'aws-sdk-s3', path: 'local-ruby-sdk/gems/aws-sdk-s3'
 gem 'aws-sdk-kms', path: 'local-ruby-sdk/gems/aws-sdk-kms'
 gem 'json', '~> 2.0'
 gem 'concurrent-ruby', '~> 1.0'
-gem 'nokogiri', '~> 1.13'
+gem 'nokogiri', '~> 1.19'
 
 group :development do
   gem 'rubocop', '~> 1.0'
