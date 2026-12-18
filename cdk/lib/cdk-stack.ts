@@ -212,7 +212,8 @@ export class S3ECPythonGithub extends cdk.Stack {
             "repo:aws/amazon-s3-encryption-client-python:*",
             "repo:aws/private-amazon-s3-encryption-client-dotnet-staging:*", // For S3EC-NET repo
             "repo:aws/aws-crypto-tools-commons:*", // For the S3EC TestServer in commons
-            "repo:aws/amazon-s3-encryption-client-java:*" // For S3EC Java CI calling the commons TestServer
+            "repo:aws/amazon-s3-encryption-client-java:*", // For S3EC Java CI calling the commons TestServer
+            "repo:aws/amazon-s3-encryption-client-go:*" // For S3EC Go CI calling the commons TestServer
           ]
         }
       },
