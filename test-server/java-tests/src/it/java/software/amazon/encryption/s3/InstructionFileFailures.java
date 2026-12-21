@@ -425,9 +425,10 @@ public class InstructionFileFailures {
                         instructionFileWithCommitmentValues
                     );
 
-                    // The V3 data key under the V2 mapkey x-amz-key-v2, with no x-amz-3,
-                    // and the object's x-amz-c, x-amz-d and x-amz-i copied in. The object
-                    // and its metadata are unchanged.
+                    // An instruction file with the V3 data key under x-amz-key-v2 and the object's own
+                    // x-amz-c, x-amz-d and x-amz-i.
+                    // Every value is correct, but x-amz-c, x-amz-d and x-amz-i must be only in the
+                    // object metadata, so decrypting this copy must fail.
                     Map<String, Object> v2KeyWithV3ValuesMap = mapper.readValue(instructionFileJson, Map.class);
                     v2KeyWithV3ValuesMap.put("x-amz-key-v2", v2KeyWithV3ValuesMap.remove("x-amz-3"));
                     v2KeyWithV3ValuesMap.put("x-amz-wrap-alg",
