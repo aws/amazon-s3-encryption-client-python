@@ -58,6 +58,13 @@ public class InstructionFileFailures {
     private static final String SUFFIX_BAD_ONLY_INSTRUCTION = "-bad-only-instruction";
     private static final String SUFFIX_BAD_JSON_INSTRUCTION = "-manipulated-bad-json-instruction";
     private static final String SUFFIX_MANIPULATED_INSTRUCTION = "-manipuldate-incorrect-key-instruction";
+    private static final String SUFFIX_BAD_V2_KEY_WITH_V3_VALUES = "-bad-v2-key-with-v3-values";
+    // V3 compressed wrapping algorithm values and the V2 names they stand for.
+    private static final Map<String, String> V2_WRAP_ALG_FOR_V3 = Map.of(
+        "02", "AES/GCM",
+        "12", "kms+context",
+        "22", "RSA-OAEP-SHA1"
+    );
 
     /**
      * Encryption Tests - Encrypt Phase
@@ -418,6 +425,26 @@ public class InstructionFileFailures {
                         instructionFileWithCommitmentValues
                     );
 
+                    // An instruction file with the V3 data key under x-amz-key-v2 and the object's own
+                    // x-amz-c, x-amz-d and x-amz-i.
+                    // Every value is correct, but x-amz-c, x-amz-d and x-amz-i must be only in the
+                    // object metadata, so decrypting this copy must fail.
+                    Map<String, Object> v2KeyWithV3ValuesMap = mapper.readValue(instructionFileJson, Map.class);
+                    v2KeyWithV3ValuesMap.put("x-amz-key-v2", v2KeyWithV3ValuesMap.remove("x-amz-3"));
+                    v2KeyWithV3ValuesMap.put("x-amz-wrap-alg",
+                        V2_WRAP_ALG_FOR_V3.get((String) v2KeyWithV3ValuesMap.remove("x-amz-w")));
+                    v2KeyWithV3ValuesMap.put("x-amz-c", objectMetadata.get("x-amz-c"));
+                    v2KeyWithV3ValuesMap.put("x-amz-d", objectMetadata.get("x-amz-d"));
+                    v2KeyWithV3ValuesMap.put("x-amz-i", objectMetadata.get("x-amz-i"));
+
+                    putObjectWithInstructionFile(
+                        ptS3Client,
+                        objectKey + SUFFIX_BAD_V2_KEY_WITH_V3_VALUES,
+                        encryptedObject.asByteArray(),
+                        objectMetadata,
+                        mapper.writeValueAsString(v2KeyWithV3ValuesMap)
+                    );
+
                 }
                 
                 // Delete instruction files for envelope merge tests
@@ -743,6 +770,52 @@ public class InstructionFileFailures {
             );
         }
 
+        @ParameterizedTest(name = "{0}: Fail to decrypt KMS when the instruction file has x-amz-key-v2 and x-amz-c, x-amz-d and x-amz-i")
+        @MethodSource("software.amazon.encryption.s3.InstructionFileFailures$DecryptTests#clientsCanGetKMSWithInstructionFile")
+        void decryptKmsWithV2KeyAndV3ValuesInInstructionFileFails(TestUtils.LanguageServerTarget language) {
+            S3ECTestServerClient client = TestUtils.testServerClientFor(language);
+            CreateClientOutput clientOutput = client.createClient(CreateClientInput.builder()
+            .config(S3ECConfig.builder()
+            .keyMaterial(kmsKeyArn)
+            .build())
+            .build());
+            String S3ECId = clientOutput.getClientId();
+
+            TestUtils.Decrypt_fails(
+                client,
+                S3ECId,
+                crossLanguageObjectsKms
+                    .stream()
+                    .map(key -> key + SUFFIX_BAD_V2_KEY_WITH_V3_VALUES)
+                    .collect(Collectors.toList()),
+                EncryptionAlgorithm.ALG_AES_256_GCM_HKDF_SHA512_COMMIT_KEY
+            );
+        }
+
+        @ParameterizedTest(name = "{0}: Fail to decrypt KMS when the instruction file has x-amz-key-v2 and x-amz-c, x-amz-d and x-amz-i with FORBID_ENCRYPT_ALLOW_DECRYPT policy")
+        @MethodSource("software.amazon.encryption.s3.InstructionFileFailures$DecryptTests#clientsCanGetKMSWithInstructionFile")
+        void decryptKmsWithV2KeyAndV3ValuesInInstructionFileFailsWithForbidPolicy(TestUtils.LanguageServerTarget language) {
+            S3ECTestServerClient client = TestUtils.testServerClientFor(language);
+            CreateClientOutput clientOutput = client.createClient(CreateClientInput.builder()
+            .config(S3ECConfig.builder()
+            .keyMaterial(kmsKeyArn)
+            .commitmentPolicy(CommitmentPolicy.FORBID_ENCRYPT_ALLOW_DECRYPT)
+            .encryptionAlgorithm(EncryptionAlgorithm.ALG_AES_256_GCM_IV12_TAG16_NO_KDF)
+            .build())
+            .build());
+            String S3ECId = clientOutput.getClientId();
+
+            TestUtils.Decrypt_fails(
+                client,
+                S3ECId,
+                crossLanguageObjectsKms
+                    .stream()
+                    .map(key -> key + SUFFIX_BAD_V2_KEY_WITH_V3_VALUES)
+                    .collect(Collectors.toList()),
+                EncryptionAlgorithm.ALG_AES_256_GCM_HKDF_SHA512_COMMIT_KEY
+            );
+        }
+
         // RSA instruction file decrypt
 
         @ParameterizedTest(name = "{0}: Successfully decrypt RSA encrypted original and good-copy objects")
@@ -872,6 +945,28 @@ public class InstructionFileFailures {
             );
         }
 
+        @ParameterizedTest(name = "{0}: Fail to decrypt RSA when the instruction file has x-amz-key-v2 and x-amz-c, x-amz-d and x-amz-i")
+        @MethodSource("software.amazon.encryption.s3.InstructionFileFailures$DecryptTests#clientsCanGetRawRSAWithInstructionFile")
+        void decryptRsaWithV2KeyAndV3ValuesInInstructionFileFails(TestUtils.LanguageServerTarget language) {
+            S3ECTestServerClient client = TestUtils.testServerClientFor(language);
+            CreateClientOutput clientOutput = client.createClient(CreateClientInput.builder()
+            .config(S3ECConfig.builder()
+            .keyMaterial(RSA_KEY)
+            .build())
+            .build());
+            String S3ECId = clientOutput.getClientId();
+
+            TestUtils.Decrypt_fails(
+                client,
+                S3ECId,
+                crossLanguageObjectsRsa
+                    .stream()
+                    .map(key -> key + SUFFIX_BAD_V2_KEY_WITH_V3_VALUES)
+                    .collect(Collectors.toList()),
+                EncryptionAlgorithm.ALG_AES_256_GCM_HKDF_SHA512_COMMIT_KEY
+            );
+        }
+
         // AES instruction file decrypt
 
         @ParameterizedTest(name = "{0}: Successfully decrypt AES encrypted original and good-copy objects")
@@ -996,6 +1091,28 @@ public class InstructionFileFailures {
                 crossLanguageObjectsAes
                     .stream()
                     .map(key -> key + SUFFIX_BAD_ONLY_INSTRUCTION)
+                    .collect(Collectors.toList()),
+                EncryptionAlgorithm.ALG_AES_256_GCM_HKDF_SHA512_COMMIT_KEY
+            );
+        }
+
+        @ParameterizedTest(name = "{0}: Fail to decrypt AES when the instruction file has x-amz-key-v2 and x-amz-c, x-amz-d and x-amz-i")
+        @MethodSource("software.amazon.encryption.s3.InstructionFileFailures$DecryptTests#clientsCanGetRawAESWithInstructionFile")
+        void decryptAesWithV2KeyAndV3ValuesInInstructionFileFails(TestUtils.LanguageServerTarget language) {
+            S3ECTestServerClient client = TestUtils.testServerClientFor(language);
+            CreateClientOutput clientOutput = client.createClient(CreateClientInput.builder()
+            .config(S3ECConfig.builder()
+            .keyMaterial(AES_KEY)
+            .build())
+            .build());
+            String S3ECId = clientOutput.getClientId();
+
+            TestUtils.Decrypt_fails(
+                client,
+                S3ECId,
+                crossLanguageObjectsAes
+                    .stream()
+                    .map(key -> key + SUFFIX_BAD_V2_KEY_WITH_V3_VALUES)
                     .collect(Collectors.toList()),
                 EncryptionAlgorithm.ALG_AES_256_GCM_HKDF_SHA512_COMMIT_KEY
             );
