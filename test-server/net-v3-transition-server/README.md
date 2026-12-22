@@ -10,7 +10,7 @@ net-v3-transition-server/
 ├── Models/                             # Data models
 ├── Services/                           # Business logic services
 ├── Program.cs                          # Application entry point
-├── NetV3TransitionServer.csproj        # Project file
+├── S3ecTestServer.csproj               # Project file
 └── README.md                           # This file
 ```
 

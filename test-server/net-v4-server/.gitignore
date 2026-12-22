@@ -42,3 +42,6 @@ packages/
 # Temporary files
 *.tmp
 *.temp
+
+# Build stamp written by aws-crypto-tools-commons' orchestrator
+.*-build-stamp

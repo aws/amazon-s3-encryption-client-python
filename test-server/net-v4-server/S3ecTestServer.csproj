@@ -12,8 +12,14 @@
         <UseSharedCompilation>false</UseSharedCompilation>
     </PropertyGroup>
 
+    <PropertyGroup>
+        <!-- The S3EC .NET library checkout. aws-crypto-tools-commons passes
+             -p:TestServerLibraryDir=<its clone>; otherwise use the submodule. -->
+        <TestServerLibraryDir Condition="'$(TestServerLibraryDir)' == ''">s3ec-net-v4-improved</TestServerLibraryDir>
+    </PropertyGroup>
+
     <ItemGroup>
-        <ProjectReference Include="s3ec-net-v4-improved/src/Amazon.Extensions.S3.Encryption.csproj"/>
+        <ProjectReference Include="$(TestServerLibraryDir)/src/Amazon.Extensions.S3.Encryption.csproj"/>
     </ItemGroup>
 
     <ItemGroup>

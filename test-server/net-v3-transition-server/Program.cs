@@ -5,7 +5,8 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 builder.Services.AddSingleton<IClientCacheService, ClientCacheService>();
 
-const int port = 8100;
+// aws-crypto-tools-commons' orchestrator passes the port as the first argument.
+var port = args.Length > 0 ? int.Parse(args[0]) : 8100;
 
 builder.WebHost.UseUrls($"http://localhost:{port}");
 
