@@ -27,6 +27,22 @@ jobs:
       python-version: ${{ inputs.python-version || '3.11' }}
     secrets: inherit
 
+  run-commons-test-server:
+    # The cross-language Tests in aws-crypto-tools-commons. The python server
+    # builds from this commit and every other S3EC server from its configured
+    # branch. Only the pairs with python on one side run.
+    permissions:
+      contents: read
+      # GitHub OIDC, for the AWS role the Tests use (KMS key and S3 bucket).
+      id-token: write
+      # The called workflow reads Test-Server-Override lines from the pull request.
+      pull-requests: read
+    name: Run Commons TestServer Tests
+    uses: aws/aws-crypto-tools-commons/.github/workflows/s3ec-test-server-reusable.yml@main
+    with:
+      focus: python
+      runner: codebuild-CryptoToolsCI-linux-amazon-s3-encryption-client-python-${{ github.run_id }}-${{ github.run_attempt }}
+
   python-integ:
     permissions:
       id-token: write
