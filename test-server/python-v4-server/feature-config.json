@@ -1,8 +1,7 @@
 {
   "supportedFeatures": [
-    "aws-kms"
-  ],
-  "unsupportedFeatures": [
+    "aws-kms",
     "raw-aes"
-  ]
+  ],
+  "unsupportedFeatures": []
 }

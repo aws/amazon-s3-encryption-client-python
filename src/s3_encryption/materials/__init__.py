@@ -6,6 +6,7 @@ This package contains classes and interfaces for cryptographic materials
 management, including keyrings, crypto materials managers, and encrypted data keys.
 """
 
+from .aes_keyring import AesKeyring
 from .crypto_materials_manager import AbstractCryptoMaterialsManager, DefaultCryptoMaterialsManager
 from .encrypted_data_key import EncryptedDataKey
 from .keyring import AbstractKeyring
@@ -13,6 +14,7 @@ from .kms_keyring import KmsKeyring
 from .materials import AlgorithmSuite, CommitmentPolicy, EncryptionMaterials
 
 __all__ = [
+    "AesKeyring",
     "AbstractKeyring",
     "KmsKeyring",
     "AbstractCryptoMaterialsManager",

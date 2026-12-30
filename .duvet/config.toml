@@ -21,6 +21,8 @@ source = "specification/s3-encryption/materials/s3-keyring.md"
 [[specification]]
 source = "specification/s3-encryption/materials/s3-kms-keyring.md"
 [[specification]]
+source = "specification/s3-encryption/materials/s3-aes-keyring.md"
+[[specification]]
 source = "specification/s3-encryption/client.md"
 [[specification]]
 source = "specification/s3-encryption/decryption.md"

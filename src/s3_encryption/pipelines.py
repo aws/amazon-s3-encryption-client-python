@@ -35,6 +35,23 @@ from .materials.materials import (
 from .metadata import ObjectMetadata
 from .stream import DecryptingStream
 
+_V3_WRAP_ALG_COMPRESSED = {
+    "AES/GCM": "02",
+    "kms+context": "12",
+    "RSA-OAEP-SHA1": "22",
+}
+
+
+def _v3_wrap_alg(enc_mats):
+    """Return the V3 two-digit code for the wrapping algorithm of the encrypted data key."""
+    key_provider_info = enc_mats.encrypted_data_key.key_provider_info
+    wrap_alg = _V3_WRAP_ALG_COMPRESSED.get(key_provider_info)
+    if wrap_alg is None:
+        raise S3EncryptionClientError(
+            f"Unknown wrapping algorithm for the V3 format: '{key_provider_info}'"
+        )
+    return wrap_alg
+
 
 @define
 class PutEncryptedObjectPipeline:
@@ -107,10 +124,14 @@ class PutEncryptedObjectPipeline:
         ##% The generated IV or Message ID MUST be set or returned from the encryption
         metadata = ObjectMetadata(
             encrypted_data_key_v2=b64_edk,
-            encrypted_data_key_algorithm="kms+context",
+            encrypted_data_key_algorithm=enc_mats.encrypted_data_key.key_provider_info,
             content_iv=b64_iv,
             content_cipher="AES/GCM/NoPadding",
-            encrypted_data_key_context=enc_mats.encryption_context,
+            # x-amz-matdesc holds the encryption context for KMS keyrings and the
+            # materials description for raw keyrings.
+            encrypted_data_key_context=(
+                enc_mats.encryption_context or enc_mats.materials_description
+            ),
         )
 
         return encrypted_data, metadata.to_dict()
@@ -160,12 +181,15 @@ class PutEncryptedObjectPipeline:
         ##% process such that it can be included in the content metadata.
         metadata = ObjectMetadata(
             content_cipher_v3=str(algorithm_suite.suite_id),
-            encrypted_data_key_algorithm_v3="12",
+            encrypted_data_key_algorithm_v3=_v3_wrap_alg(enc_mats),
             encrypted_data_key_v3=b64_edk,
             message_id_v3=b64_message_id,
             key_commitment_v3=b64_commit_key,
             encryption_context_v3=(
                 enc_mats.encryption_context if enc_mats.encryption_context else None
+            ),
+            mat_desc_v3=(
+                enc_mats.materials_description if enc_mats.materials_description else None
             ),
         )
 
@@ -227,10 +251,12 @@ class MultipartUploadPipeline:
         self._encryptor = cipher.encryptor()
         self._metadata = ObjectMetadata(
             encrypted_data_key_v2=base64.b64encode(edk_bytes).decode("utf-8"),
-            encrypted_data_key_algorithm="kms+context",
+            encrypted_data_key_algorithm=enc_mats.encrypted_data_key.key_provider_info,
             content_iv=base64.b64encode(iv).decode("utf-8"),
             content_cipher="AES/GCM/NoPadding",
-            encrypted_data_key_context=enc_mats.encryption_context,
+            encrypted_data_key_context=(
+                enc_mats.encryption_context or enc_mats.materials_description
+            ),
         ).to_dict()
 
     def _init_kc_gcm(self, enc_mats, edk_bytes):
@@ -246,12 +272,15 @@ class MultipartUploadPipeline:
         self._encryptor.authenticate_additional_data(algorithm_suite.suite_id_bytes)
         self._metadata = ObjectMetadata(
             content_cipher_v3=str(algorithm_suite.suite_id),
-            encrypted_data_key_algorithm_v3="12",
+            encrypted_data_key_algorithm_v3=_v3_wrap_alg(enc_mats),
             encrypted_data_key_v3=base64.b64encode(edk_bytes).decode("utf-8"),
             message_id_v3=base64.b64encode(message_id).decode("utf-8"),
             key_commitment_v3=base64.b64encode(commit_key).decode("utf-8"),
             encryption_context_v3=(
                 enc_mats.encryption_context if enc_mats.encryption_context else None
+            ),
+            mat_desc_v3=(
+                enc_mats.materials_description if enc_mats.materials_description else None
             ),
         ).to_dict()
 
@@ -729,6 +758,8 @@ class GetEncryptedObjectPipeline:
             encryption_context_stored=stored_context,
             encryption_context_from_request=encryption_context,
             algorithm_suite=algorithm_suite,
+            # x-amz-matdesc is the materials description unless a KMS keyring wrote it.
+            materials_description=({} if wrap_alg in ("kms", "kms+context") else stored_context),
         )
 
         return self.cmm.decrypt_materials(dec_materials)
@@ -795,6 +826,7 @@ class GetEncryptedObjectPipeline:
             encryption_context_stored=stored_context,
             encryption_context_from_request=encryption_context,
             algorithm_suite=algorithm_suite,
+            materials_description=stored_context if wrap_alg != "kms+context" else {},
         )
 
         return self.cmm.decrypt_materials(dec_materials)
