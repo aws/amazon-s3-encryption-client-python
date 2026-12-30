@@ -6,8 +6,10 @@ from fastapi import FastAPI, Request, HTTPException, Response, status
 from fastapi.responses import JSONResponse
 from s3_encryption import S3EncryptionClient, S3EncryptionClientConfig
 from s3_encryption.exceptions import S3EncryptionClientError
+from s3_encryption.materials.aes_keyring import AesKeyring
 from s3_encryption.materials.kms_keyring import KmsKeyring
 from s3_encryption.materials.materials import AlgorithmSuite, CommitmentPolicy
+import base64
 import boto3
 import uvicorn
 import json
@@ -191,14 +193,22 @@ async def client_endpoint(request: Request):
         enable_legacy_wrapping_algorithms = config_data.get("enableLegacyWrappingAlgorithms", False)
         enable_legacy_unauthenticated_modes = config_data.get("enableLegacyUnauthenticatedModes", False)
 
-        # TODO pull region from ARN
-        kms_client = boto3.client("kms", region_name="us-west-2")
-        kms_key_id = key_material["kmsKeyId"]
-        keyring = KmsKeyring(
-            kms_client,
-            kms_key_id=kms_key_id,
-            enable_legacy_wrapping_algorithms=enable_legacy_wrapping_algorithms,
-        )
+        if key_material.get("aesKey") is not None:
+            # Blob members arrive base64-encoded in JSON.
+            keyring = AesKeyring(
+                base64.b64decode(key_material["aesKey"]),
+                materials_description=key_material.get("materialsDescription") or {},
+                enable_legacy_wrapping_algorithms=enable_legacy_wrapping_algorithms,
+            )
+        else:
+            # TODO pull region from ARN
+            kms_client = boto3.client("kms", region_name="us-west-2")
+            kms_key_id = key_material["kmsKeyId"]
+            keyring = KmsKeyring(
+                kms_client,
+                kms_key_id=kms_key_id,
+                enable_legacy_wrapping_algorithms=enable_legacy_wrapping_algorithms,
+            )
         wrapped_client = boto3.client("s3")
 
         # Build config kwargs, only including algorithm_suite and commitment_policy if provided

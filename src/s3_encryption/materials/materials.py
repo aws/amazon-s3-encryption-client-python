@@ -237,6 +237,7 @@ class EncryptionMaterials:
         encryption_context (Dict[str, str]): Context information for encryption
         encrypted_data_key (Optional[EncryptedDataKey]): The encrypted data key
         plaintext_data_key (Optional[bytes]): The plaintext data key
+        materials_description (Dict[str, str]): Describes the wrapping key of a raw keyring
     """
 
     encryption_algorithm: AlgorithmSuite = field(
@@ -245,6 +246,7 @@ class EncryptionMaterials:
     encryption_context: dict[str, str] = field(factory=dict)
     encrypted_data_key: EncryptedDataKey | None = field(default=None)
     plaintext_data_key: bytes | None = field(default=None)
+    materials_description: dict[str, str] = field(factory=dict)
 
     @classmethod
     def from_dict(cls, materials_dict: dict[str, Any]) -> "EncryptionMaterials":
@@ -263,6 +265,7 @@ class EncryptionMaterials:
             encryption_context=safe_get_dict(materials_dict, "encryption_context"),
             encrypted_data_key=materials_dict.get("encrypted_data_key"),
             plaintext_data_key=materials_dict.get("plaintext_data_key"),
+            materials_description=safe_get_dict(materials_dict, "materials_description"),
         )
 
     def to_dict(self) -> dict[str, Any]:
@@ -284,6 +287,9 @@ class EncryptionMaterials:
         if self.plaintext_data_key is not None:
             result["plaintext_data_key"] = self.plaintext_data_key
 
+        if self.materials_description:
+            result["materials_description"] = self.materials_description
+
         return result
 
 
@@ -301,6 +307,8 @@ class DecryptionMaterials:
         encryption_context_from_request (Dict[str, str]): Encryption context provided in the request
         plaintext_data_key (Optional[bytes]): The plaintext data key
         algorithm_suite (Optional[AlgorithmSuite]): The algorithm suite selected for decryption
+        materials_description (Dict[str, str]): Materials description stored with the object,
+            which selects the decryption key of a raw keyring
     """
 
     iv: bytes | None = field(default=None)
@@ -309,6 +317,7 @@ class DecryptionMaterials:
     encryption_context_from_request: dict[str, str] = field(factory=dict)
     plaintext_data_key: bytes | None = field(default=None)
     algorithm_suite: AlgorithmSuite | None = field(default=None)
+    materials_description: dict[str, str] = field(factory=dict)
 
     @classmethod
     def from_dict(cls, materials_dict: dict[str, Any]) -> "DecryptionMaterials":
@@ -329,6 +338,7 @@ class DecryptionMaterials:
             ),
             plaintext_data_key=materials_dict.get("plaintext_data_key"),
             algorithm_suite=materials_dict.get("algorithm_suite"),
+            materials_description=safe_get_dict(materials_dict, "materials_description"),
         )
 
     def to_dict(self) -> dict[str, Any]:
@@ -356,5 +366,8 @@ class DecryptionMaterials:
 
         if self.algorithm_suite is not None:
             result["algorithm_suite"] = self.algorithm_suite
+
+        if self.materials_description:
+            result["materials_description"] = self.materials_description
 
         return result
