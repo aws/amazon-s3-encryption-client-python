@@ -254,6 +254,29 @@ async def client_endpoint(request: Request):
         return create_s3_encryption_client_error(f"Failed to create client: {str(e)}")
 
 
+@app.post("/control/coverage")
+async def dump_coverage(request: Request):
+    """Write the coverage gathered since the last call to the file named in the body, then zero it.
+
+    The test server's per-test coverage calls this after each test, so mutation testing knows which
+    tests ran each line.
+    """
+    import coverage
+
+    cov = coverage.Coverage.current()
+    if cov is None:
+        return create_generic_server_error(
+            "The server is not running under coverage.py", status.HTTP_404_NOT_FOUND
+        )
+    path = (await request.body()).decode("utf-8").strip()
+    data = cov.get_data()
+    out = coverage.CoverageData(basename=path)
+    out.update(data)
+    out.write()
+    data.erase()
+    return Response(status_code=status.HTTP_200_OK)
+
+
 def main():
     """
     Main function to start the server.
