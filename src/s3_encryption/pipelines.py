@@ -35,6 +35,9 @@ from .materials.materials import (
 from .metadata import ObjectMetadata
 from .stream import DecryptingStream
 
+# A 256-bit data key plus 16 bytes of PKCS #7 padding.
+_MAX_AES_ENCRYPTED_DATA_KEY_LENGTH = 48
+
 _V3_WRAP_ALG_COMPRESSED = {
     "AES/GCM": "02",
     "kms+context": "12",
@@ -745,6 +748,11 @@ class GetEncryptedObjectPipeline:
         """Shared logic for preparing V1/V2 decryption materials."""
         iv_bytes = base64.b64decode(iv_b64)
         edk_bytes = base64.b64decode(edk_b64)
+
+        if wrap_alg is None:
+            # A V1 client in EncryptionOnly mode stores no wrapping algorithm. Its data key is
+            # encrypted with AES or RSA, and an AES-encrypted 256-bit data key is at most 48 bytes.
+            wrap_alg = "RSA" if len(edk_bytes) > _MAX_AES_ENCRYPTED_DATA_KEY_LENGTH else "AES"
 
         encrypted_data_key = EncryptedDataKey(
             key_provider_id=b"S3Keyring",

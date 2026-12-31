@@ -195,9 +195,14 @@ async def client_endpoint(request: Request):
 
         if key_material.get("aesKey") is not None:
             # Blob members arrive base64-encoded in JSON.
+            additional_decryption_keys = [
+                (entry.get("materialsDescription") or {}, base64.b64decode(entry["aesKey"]))
+                for entry in key_material.get("additionalDecryptionKeyMaterial") or []
+            ]
             keyring = AesKeyring(
                 base64.b64decode(key_material["aesKey"]),
                 materials_description=key_material.get("materialsDescription") or {},
+                additional_decryption_keys=additional_decryption_keys,
                 enable_legacy_wrapping_algorithms=enable_legacy_wrapping_algorithms,
             )
         else:
