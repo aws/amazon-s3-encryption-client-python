@@ -277,6 +277,22 @@ async def dump_coverage(request: Request):
     return Response(status_code=status.HTTP_200_OK)
 
 
+@app.post("/control/mutant")
+async def set_mutant(request: Request):
+    """Turn on the mutant whose id is the body, and every other mutant off; 0 turns them all off.
+
+    Mutation testing puts testserver_mutant on the server's PYTHONPATH; without it there are no mutants.
+    """
+    try:
+        import testserver_mutant
+    except ImportError:
+        return create_generic_server_error(
+            "The server is not running a mutated library", status.HTTP_404_NOT_FOUND
+        )
+    testserver_mutant.set(int((await request.body()).decode("utf-8").strip()))
+    return Response(status_code=status.HTTP_200_OK)
+
+
 def main():
     """
     Main function to start the server.
