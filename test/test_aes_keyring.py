@@ -64,10 +64,12 @@ class TestInitialization:
     ##= specification/s3-encryption/materials/s3-aes-keyring.md#initialization
     ##= type=test
     ##% If the caller provides a null wrapping key, the AesKeyring MUST throw an exception.
+    # Local only: every test server builds the key from the aesKey bytes, so none can send None.
     def test_none_wrapping_key_throws(self):
         with pytest.raises(S3EncryptionClientError, match="cannot be None"):
             AesKeyring(None)
 
+    # Local only: the test server model sends the key as bytes, so it cannot send another type.
     def test_non_bytes_wrapping_key_throws(self):
         with pytest.raises(S3EncryptionClientError, match="must be bytes"):
             AesKeyring("a" * 32)
@@ -95,6 +97,7 @@ class TestInitialization:
     ##= specification/s3-encryption/materials/s3-aes-keyring.md#initialization
     ##= type=test
     ##% On initialization, the caller MAY provide a Materials Description, a map of string keys to string values which describes the wrapping key.
+    # Local only: the test server model sends a map of strings, so it cannot send a bad one.
     def test_materials_description_must_map_strings_to_strings(self):
         AesKeyring(os.urandom(32), materials_description={"version": "1"})
         with pytest.raises(S3EncryptionClientError, match="must be strings"):
@@ -245,6 +248,7 @@ class TestOnEncrypt:
     ##= specification/s3-encryption/materials/s3-aes-keyring.md#onencrypt
     ##= type=test
     ##% If AES-GCM encryption does not succeed, OnEncrypt MUST throw an exception.
+    # Local only: the client always gives the keyring a bytes data key, so AES-GCM never fails.
     def test_encryption_failure_throws(self):
         with pytest.raises(S3EncryptionClientError, match="Failed to encrypt the data key"):
             AesKeyring(os.urandom(32)).on_encrypt(EncryptionMaterials(plaintext_data_key="text"))
@@ -309,6 +313,7 @@ class TestOnDecrypt:
         with pytest.raises(S3EncryptionClientError, match="Failed to decrypt"):
             keyring.on_decrypt(_dec_materials(edk, GCM))
 
+    # Local only: the client always sets the algorithm suite before it calls OnDecrypt.
     def test_missing_algorithm_suite_throws(self):
         keyring = AesKeyring(os.urandom(32))
         edk = keyring.on_encrypt(EncryptionMaterials()).encrypted_data_key

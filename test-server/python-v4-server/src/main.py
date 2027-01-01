@@ -195,9 +195,14 @@ async def client_endpoint(request: Request):
 
         if key_material.get("aesKey") is not None:
             # Blob members arrive base64-encoded in JSON.
+            additional_decryption_keys = [
+                (entry.get("materialsDescription") or {}, base64.b64decode(entry["aesKey"]))
+                for entry in key_material.get("additionalDecryptionKeyMaterial") or []
+            ]
             keyring = AesKeyring(
                 base64.b64decode(key_material["aesKey"]),
                 materials_description=key_material.get("materialsDescription") or {},
+                additional_decryption_keys=additional_decryption_keys,
                 enable_legacy_wrapping_algorithms=enable_legacy_wrapping_algorithms,
             )
         else:
@@ -247,6 +252,45 @@ async def client_endpoint(request: Request):
         )
     except Exception as e:
         return create_s3_encryption_client_error(f"Failed to create client: {str(e)}")
+
+
+@app.post("/control/coverage")
+async def dump_coverage(request: Request):
+    """Write the coverage gathered since the last call to the file named in the body, then zero it.
+
+    The test server's per-test coverage calls this after each test, so mutation testing knows which
+    tests ran each line.
+    """
+    import coverage
+
+    cov = coverage.Coverage.current()
+    if cov is None:
+        return create_generic_server_error(
+            "The server is not running under coverage.py", status.HTTP_404_NOT_FOUND
+        )
+    path = (await request.body()).decode("utf-8").strip()
+    data = cov.get_data()
+    out = coverage.CoverageData(basename=path)
+    out.update(data)
+    out.write()
+    data.erase()
+    return Response(status_code=status.HTTP_200_OK)
+
+
+@app.post("/control/mutant")
+async def set_mutant(request: Request):
+    """Turn on the mutant whose id is the body, and every other mutant off; 0 turns them all off.
+
+    Mutation testing puts testserver_mutant on the server's PYTHONPATH; without it there are no mutants.
+    """
+    try:
+        import testserver_mutant
+    except ImportError:
+        return create_generic_server_error(
+            "The server is not running a mutated library", status.HTTP_404_NOT_FOUND
+        )
+    testserver_mutant.set(int((await request.body()).decode("utf-8").strip()))
+    return Response(status_code=status.HTTP_200_OK)
 
 
 def main():

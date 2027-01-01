@@ -229,14 +229,13 @@ class AesKeyring(S3Keyring):
             raise S3EncryptionClientError(
                 f"{wrapping_algorithm} is not a valid key wrapping algorithm for the AesKeyring"
             )
+        # One line per condition: coverage.py counts a multi-line condition only on its first line.
+        is_legacy = wrapping_algorithm in _LEGACY_WRAPPING_ALGORITHMS
         ##= specification/s3-encryption/materials/s3-aes-keyring.md#ondecrypt
         ##% If decryption using AESWrap is attempted while legacy wrapping algorithms are not enabled, OnDecrypt MUST throw an exception.
         ##= specification/s3-encryption/materials/s3-aes-keyring.md#ondecrypt
         ##% If decryption using AES is attempted while legacy wrapping algorithms are not enabled, OnDecrypt MUST throw an exception.
-        if (
-            wrapping_algorithm in _LEGACY_WRAPPING_ALGORITHMS
-            and not self.enable_legacy_wrapping_algorithms
-        ):
+        if is_legacy and not self.enable_legacy_wrapping_algorithms:
             raise S3EncryptionClientError(
                 f"Enable legacy wrapping algorithms to use legacy key wrapping "
                 f"algorithm: {wrapping_algorithm}"

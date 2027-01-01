@@ -1,0 +1,14 @@
+{
+  "components": [
+    {
+      "component": "s3-aes-keyring",
+      "tests": "AesKeyringTest",
+      "python": {
+        "crate": "src/s3_encryption/materials",
+        "product": "s3ec",
+        "server": "test-server/python-v4-server:s3ec_test_server",
+        "files": "src/s3_encryption/materials/aes_keyring.py"
+      }
+    }
+  ]
+}
