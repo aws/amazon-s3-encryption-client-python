@@ -122,9 +122,16 @@ jobs:
           role-to-assume: arn:aws:iam::370957321024:role/S3EC-Python-Github-test-role
           aws-region: us-west-2
       - name: Wait for TestPyPI availability
+        # Only amazon-s3-encryption-client-python itself comes from TestPyPI, with no
+        # dependencies and no source build. The second install then resolves every
+        # dependency from PyPI alone; pip keeps the release installed by the first
+        # install because it already satisfies the pin.
+        env:
+          VERSION: ${{ needs.determine-version.outputs.version }}
         run: |
           for i in $(seq 1 30); do
-            if pip install --force-reinstall --index-url https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ "amazon-s3-encryption-client-python==${{ needs.determine-version.outputs.version }}" 2>/dev/null; then
+            if pip install --force-reinstall --no-deps --only-binary=:all: --index-url https://test.pypi.org/simple/ "amazon-s3-encryption-client-python==$VERSION" 2>/dev/null \
+              && pip install --index-url https://pypi.org/simple/ "amazon-s3-encryption-client-python==$VERSION"; then
               echo "Package available on TestPyPI"
               exit 0
             fi
