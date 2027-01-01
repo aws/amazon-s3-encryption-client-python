@@ -12,12 +12,16 @@ import uvicorn
 from src.main import app
 
 DEFAULT_PORT = 8081
+# The test suite's Java HttpClient keeps idle connections for 30 seconds. uvicorn closes them
+# after 5 by default, so a request sent on a connection uvicorn just closed gets no reply.
+# Keep connections open longer than the client does.
+KEEP_ALIVE_SECONDS = 75
 
 
 def main(argv):
     """Run the server until it is stopped."""
     port = int(argv[1]) if len(argv) > 1 else DEFAULT_PORT
-    uvicorn.run(app, host="localhost", port=port)
+    uvicorn.run(app, host="localhost", port=port, timeout_keep_alive=KEEP_ALIVE_SECONDS)
 
 
 if __name__ == "__main__":
